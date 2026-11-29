@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a0f1f">
+<title>Siren City: Dispatch Command</title>
+<link rel="stylesheet" href="css/style.css">
+<script>window.SC_PLATFORM = "web";</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="map"></canvas>
+
+  <!-- ================= HUD ================= -->
+  <div id="hud" class="hidden">
+    <div id="topbar" class="glass">
+      <div class="tb-item tb-day"><span class="lbl">DAY</span><b id="hudDay">1</b></div>
+      <div class="tb-item tb-clock">
+        <span id="clockIcon" class="clock-ico" data-icon="sun"></span>
+        <div class="clock-col"><b id="hudClock">08:00</b><div class="shiftbar"><i id="hudShift"></i></div></div>
+      </div>
+      <div class="tb-item tb-money"><span class="coin">$</span><b id="hudMoney">0</b></div>
+      <div class="tb-item tb-rep" title="Reputation">
+        <span class="rep-ico" data-icon="shield"></span>
+        <div class="repbar"><i id="hudRep"></i></div>
+      </div>
+      <button id="btnPause" class="icon-btn" aria-label="Pause"><span data-icon="pause"></span></button>
+    </div>
+
+    <div id="fleetBar" class="glass"></div>
+
+    <aside id="sidepanel" class="glass">
+      <div class="sp-tabs">
+        <button data-tab="calls" class="active"><span data-icon="phone"></span>Calls <span id="tabCallCount" class="pill">0</span></button>
+        <button data-tab="inc"><span data-icon="siren"></span>Incidents <span id="tabIncCount" class="pill">0</span></button>
+        <button data-tab="goals"><span data-icon="star"></span>Goals <span id="tabGoalCount" class="pill">0/3</span></button>
+      </div>
+      <section class="sp-sec sp-goals" data-sec="goals">
+        <header class="sp-head"><span data-icon="star"></span>Shift Goals<span id="goalCount" class="pill">0/3</span></header>
+        <div id="goalList"></div>
+      </section>
+      <section class="sp-sec active" data-sec="calls">
+        <header class="sp-head"><span data-icon="phone"></span>Incoming Calls<span id="callCount" class="pill">0</span></header>
+        <div id="callList" class="list"></div>
+        <div class="empty" id="callEmpty"><span data-icon="headset"></span>Lines are quiet&hellip;</div>
+      </section>
+      <section class="sp-sec" data-sec="inc">
+        <header class="sp-head"><span data-icon="siren"></span>Active Incidents<span id="incCount" class="pill">0</span></header>
+        <div id="incList" class="list"></div>
+        <div class="empty" id="incEmpty"><span data-icon="check"></span>All clear</div>
+      </section>
+      <div id="opsRow"></div>
+    </aside>
+
+    <!-- call console -->
+    <div id="console" class="glass hidden">
+      <div class="cs-head">
+        <div class="cs-avatar" id="csAvatar">JD</div>
+        <div class="cs-who"><b id="csName">Caller</b><span id="csAddr"><span data-icon="target"></span><em></em></span></div>
+        <div class="cs-live"><i></i>LIVE <span id="csTime">0:00</span></div>
+      </div>
+      <div class="cs-body">
+        <div class="cs-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="cs-text" id="csText"></div>
+      </div>
+      <div class="cs-q">What does this emergency need?</div>
+      <div class="cs-choices">
+        <button class="svc" data-svc="P"><span class="svc-ico" data-icon="police"></span><b>Police</b><small class="avail"></small><span class="cnt"></span><span class="add" title="Send one more">+</span><kbd>1</kbd></button>
+        <button class="svc" data-svc="F"><span class="svc-ico" data-icon="fire"></span><b>Fire</b><small class="avail"></small><span class="cnt"></span><span class="add" title="Send one more">+</span><kbd>2</kbd></button>
+        <button class="svc" data-svc="M"><span class="svc-ico" data-icon="medical"></span><b>Medical</b><small class="avail"></small><span class="cnt"></span><span class="add" title="Send one more">+</span><kbd>3</kbd></button>
+      </div>
+      <div class="cs-actions">
+        <button id="csPrank" class="btn ghost"><span data-icon="ban"></span>Prank / No dispatch<kbd>X</kbd></button>
+        <button id="csDispatch" class="btn primary" disabled><span data-icon="siren"></span>DISPATCH<kbd>&#9166;</kbd></button>
+      </div>
+    </div>
+
+    <!-- incident popup -->
+    <div id="incPopup" class="glass hidden"></div>
+  </div>
+
+  <!-- ================= SCREENS ================= -->
+  <div id="scrLoading" class="screen active">
+    <div class="load-wrap">
+      <div class="logo small"><div class="lightbar"><i></i><i></i></div><h1>SIREN<span>CITY</span></h1></div>
+      <div class="loadbar"><i id="loadFill"></i></div>
+      <p class="load-tip" id="loadTip">Warming up the sirens&hellip;</p>
+    </div>
+  </div>
+
+  <div id="scrMenu" class="screen">
+    <div class="menu-wrap">
+      <div class="logo"><div class="lightbar"><i></i><i></i></div><h1>SIREN<span>CITY</span></h1><h2>DISPATCH COMMAND</h2></div>
+      <div class="menu-btns">
+        <button id="btnPlay" class="btn primary huge"><span data-icon="play"></span><b id="playLabel">PLAY</b></button>
+        <button id="btnNew" class="btn ghost hidden">New Career</button>
+      </div>
+      <div class="menu-stats" id="menuStats"></div>
+      <div class="menu-toggles">
+        <button class="icon-btn tgl" id="tglSound" aria-label="Sound"><span data-icon="sound"></span></button>
+        <button class="icon-btn tgl" id="tglMusic" aria-label="Music"><span data-icon="music"></span></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="scrHQ" class="screen">
+    <div class="hq glass">
+      <header class="hq-head">
+        <div class="hq-title"><span class="hq-badge" data-icon="building"></span><div><h2>Headquarters</h2><span class="sub" id="hqSub">Day 1</span></div></div>
+        <div class="hq-money"><span class="coin">$</span><b id="hqMoney">0</b></div>
+      </header>
+      <nav class="hq-tabs" id="hqTabs">
+        <button data-tab="fleet" class="active"><span data-icon="siren"></span>Fleet</button>
+        <button data-tab="stations"><span data-icon="building"></span>Stations</button>
+        <button data-tab="upgrades"><span data-icon="bolt"></span>Upgrades</button>
+        <button data-tab="staff"><span data-icon="headset"></span>Staff</button>
+        <button data-tab="districts"><span data-icon="map"></span>Districts</button>
+      </nav>
+      <div class="hq-body" id="hqBody"></div>
+      <footer class="hq-foot">
+        <button id="hqMenu" class="btn ghost"><span data-icon="home"></span>Menu</button>
+        <div class="hq-next" id="hqNext"></div>
+        <button id="hqStart" class="btn primary big"><span data-icon="play"></span>START SHIFT</button>
+      </footer>
+    </div>
+  </div>
+
+  <div id="scrReport" class="screen">
+    <div class="card glass report">
+      <div class="rp-ribbon" id="rpTitle">SHIFT COMPLETE</div>
+      <div class="rp-day" id="rpDay">Day 1</div>
+      <div class="stars" id="rpStars"><span data-icon="star"></span><span data-icon="star"></span><span data-icon="star"></span></div>
+      <div class="rp-goals" id="rpGoals"></div>
+      <div class="rp-grid" id="rpGrid"></div>
+      <div class="rp-promo hidden" id="rpPromo"></div>
+      <div class="rp-earn">
+        <div><span>Shift earnings</span><b id="rpEarned">$0</b></div>
+        <div><span>Goal rewards</span><b id="rpBonus">$0</b></div>
+        <div class="tot"><span>Total</span><b id="rpTotal">$0</b></div>
+      </div>
+      <div class="rp-actions">
+        <button id="rpDouble" class="btn reward"><span data-icon="film"></span><b>DOUBLE EARNINGS</b><small>Watch a short ad</small></button>
+        <button id="rpContinue" class="btn primary big">CONTINUE<span data-icon="arrow"></span></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="scrPause" class="screen dim">
+    <div class="card glass small-card">
+      <h2>Paused</h2>
+      <button id="psResume" class="btn primary big"><span data-icon="play"></span>RESUME</button>
+      <div class="row">
+        <button class="btn ghost tgl2" id="psSound"><span data-icon="sound"></span>Sound</button>
+        <button class="btn ghost tgl2" id="psMusic"><span data-icon="music"></span>Music</button>
+      </div>
+      <button id="psQuit" class="btn ghost"><span data-icon="home"></span>Abandon shift</button>
+      <p class="hint">Shortcuts: <kbd>Space</kbd> answer call · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> pick units · <kbd>Enter</kbd> dispatch · <kbd>Esc</kbd> pause</p>
+    </div>
+  </div>
+
+  <div id="scrFail" class="screen dim">
+    <div class="card glass small-card fail">
+      <div class="fail-ico" data-icon="alert"></div>
+      <h2>Reputation Collapsed</h2>
+      <p>The mayor is on line one&hellip; and they are <em>not</em> happy.</p>
+      <button id="flRevive" class="btn reward"><span data-icon="film"></span><b>SECOND CHANCE</b><small>Watch an ad · restore 50% reputation</small></button>
+      <button id="flEnd" class="btn ghost">End shift</button>
+    </div>
+  </div>
+
+  <div id="modal" class="screen dim"><div class="card glass small-card" id="modalCard"></div></div>
+
+  <div id="tutorial" class="hidden">
+    <div class="tut-bubble"><div class="tut-who"><span data-icon="headset"></span>Chief Ramos</div><div class="tut-text"></div><button class="btn primary sm tut-ok hidden">Got it</button></div>
+  </div>
+
+  <div id="toasts"></div>
+  <div id="adOverlay" class="hidden"><div><span data-icon="film"></span><b>Ad</b><small>Ads appear here on Poki / CrazyGames</small></div></div>
+  <div id="rotateHint" class="hidden"></div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
